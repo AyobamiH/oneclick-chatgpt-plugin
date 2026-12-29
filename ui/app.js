@@ -32,7 +32,7 @@ byId("brief-form").addEventListener("submit",event=>{event.preventDefault();acti
 byId("add-to-chat").addEventListener("click",()=>action(async()=>{if(!result)return;if(extensions.modelContext)await extensions.modelContext.update({content:[{type:"text",text:byId("result").textContent}],structuredContent:{tier:result.tier,reviewed:true}});else await app.updateModelContext({content:[{type:"text",text:byId("result").textContent}]});status("Reviewed brief added to this conversation.");}));
 byId("save-project").addEventListener("click",()=>action(async()=>{if(!result?.projectInput)throw Error("Prepare a Full Mode brief before saving.");const saved=await write("oneclick_save_project",{project:result.projectInput});status("Project saved to your One Click account.");}));
 byId("checkout").addEventListener("click",()=>action(async()=>{const checkout=await write("oneclick_create_checkout");const u=new URL(checkout.url);if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com"||u.username||u.password||u.port)throw Error("The payment link could not be verified.");const r=await app.openLink({url:u.href});if(r.isError)throw Error("The payment page could not be opened.");}));
-byId("load-projects").addEventListener("click",()=>action(async()=>{const {items}=await call("oneclick_list_projects");const container=byId("project-results");container.replaceChildren();if(!items.length)container.textContent="You have no saved projects yet.";for(const project of items){const row=document.createElement("div");row.className="actions";const button=document.createElement("button");button.textContent=project.business_name;button.addEventListener("click",()=>action(async()=>{selectedProject=project;byId("project-title").textContent=project.business_name;const {items}=await call("oneclick_get_knowledge_base",{project_id:project.id});knowledgeVersion=items[0]?.version??0;byId("knowledge-content").value=items[0]?.content??(`# Project knowledge: ${project.business_name}\n\nBusiness type: ${project.business_type}\nLocation: ${project.location}\nGoal: ${project.primary_goal}\nBrand: ${project.brand_vibe}\n\nOwner notes\n${project.extra_notes??"Add verified content and contact details."}\n\nDeveloper insights\n${project.build_insights??"Review and verify implementation requirements before launch."}`);byId("project-detail").hidden=false;status("Project opened.");}));row.append(button);container.append(row);}}));
+byId("load-projects").addEventListener("click",()=>action(async()=>{const {items}=await call("oneclick_list_projects");const container=byId("project-results");container.replaceChildren();if(!items.length)container.textContent="You have no saved projects yet.";for(const project of items){const row=document.createElement("div");row.className="actions";const button=document.createElement("button");button.textContent=project.business_name;button.addEventListener("click",()=>action(async()=>{clearBranding();selectedProject=project;byId("project-detail").hidden=true;byId("project-title").textContent=project.business_name;const {items}=await call("oneclick_get_knowledge_base",{project_id:project.id});knowledgeVersion=items[0]?.version??0;byId("knowledge-content").value=items[0]?.content??(`# Project knowledge: ${project.business_name}\n\nBusiness type: ${project.business_type}\nLocation: ${project.location}\nGoal: ${project.primary_goal}\nBrand: ${project.brand_vibe}\n\nOwner notes\n${project.extra_notes??"Add verified content and contact details."}\n\nDeveloper insights\n${project.build_insights??"Review and verify implementation requirements before launch."}`);byId("project-detail").hidden=false;status("Project opened.");}));row.append(button);container.append(row);}}));
 byId("load-tickets").addEventListener("click",()=>action(async()=>{const {items}=await call("oneclick_list_support_tickets");const container=byId("ticket-results");container.replaceChildren();if(!items.length)container.textContent="You have no support requests yet.";for(const ticket of items){const row=document.createElement("p");row.textContent=ticket.subject+" — "+ticket.status;container.append(row);}}));
 byId("ticket-form").addEventListener("submit",event=>{event.preventDefault();action(async()=>{const input=Object.fromEntries(new FormData(event.currentTarget));await write("oneclick_create_support_ticket",input);status("Support ticket submitted.");try{renderAccess(await call("oneclick_get_full_access"));}catch{status("Support ticket submitted. The balance could not be refreshed; reconnect to check it.");}});});
 app.addEventListener("hostcontextchanged",theme);
@@ -42,8 +42,64 @@ void app.connect().then(()=>{hostReady=true;theme();controls();if(result)status(
 
 byId("save-knowledge").addEventListener("click",()=>action(async()=>{if(!selectedProject)return;const content=byId("knowledge-content").value;if(!content.trim())throw Error("Add project knowledge before saving.");const saved=await write("oneclick_save_knowledge_base",{project_id:selectedProject.id,content,expected_version:knowledgeVersion},"id");knowledgeVersion=saved.version;status("Knowledge base saved.");}));
 byId("load-handoff").addEventListener("click",()=>action(async()=>{if(!selectedProject)return;const handoff=await call("oneclick_get_handoff",{project_id:selectedProject.id});byId("project-output").textContent=handoff.sections.map(([title,text])=>title+"\n"+text).join("\n\n")+"\n\nLaunch checklist\n"+handoff.checklist.join("\n");byId("project-output").hidden=false;status("Developer handoff pack prepared.");}));
-byId("create-branding").addEventListener("click",()=>action(async()=>{if(!selectedProject)return;const kit=await write("oneclick_create_brand_kit",{project_id:selectedProject.id,palette:byId("palette").value},"id");const preview=byId("brand-preview");preview.replaceChildren();const logo=document.createElement("div");logo.textContent=kit.monogram;logo.style.cssText="width:112px;height:112px;border-radius:24px;display:grid;place-items:center;font-size:36px;font-weight:700;color:#fff;margin-top:16px";if(/^#[a-f0-9]{6}$/i.test(kit.palette.primary))logo.style.background=kit.palette.primary;preview.append(logo);const description=document.createElement("p");description.textContent="Colours: "+Object.entries(kit.palette).map(([name,value])=>name+" "+value).join(", ")+". Headings: "+kit.typography.heading+". Body: "+kit.typography.body+".";preview.append(description);
-const download=document.createElement("a");download.textContent="Download editable SVG";download.className="button";
-const svg=new Blob([kit.logoSvg],{type:"image/svg+xml;charset=utf-8"});const objectUrl=URL.createObjectURL(svg);
-download.href=objectUrl;download.download=(selectedProject.business_name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,60)||"oneclick")+"-logo.svg";
-download.addEventListener("click",()=>status("Your editable SVG download is ready."));preview.append(download);preview.hidden=false;byId("project-output").textContent=kit.guidelines+"\n\nEditable SVG source\n"+kit.logoSvg;byId("project-output").hidden=false;status("Editable brand kit saved to this project.");}));
+function showSvgExport(preview,kit){
+  const filename=(kit.businessName.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,60)||"oneclick")+"-logo.svg";
+  const link=document.createElement("a");
+  const url=URL.createObjectURL(new Blob([kit.logoSvg],{type:"image/svg+xml;charset=utf-8"}));
+  const guidance=document.createElement("p");
+  guidance.textContent="To save manually, right-click or press and hold the SVG link and choose Save link as. You can also select the SVG source below.";
+  link.textContent="SVG link for Save link as";
+  link.href=url;
+  link.download=filename;
+  link.addEventListener("click",event=>{
+    event.preventDefault();
+    status(guidance.textContent);
+  });
+  const notice=document.createElement("p");
+  notice.setAttribute("role","status");
+  if(app.getHostCapabilities()?.downloadFile){
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent="Download editable SVG";
+    button.addEventListener("click",()=>action(async()=>{
+      notice.textContent="Requesting the SVG download...";
+      try{
+        const result=await app.downloadFile({contents:[{
+          type:"resource", resource:{uri:"file:///"+filename,mimeType:"image/svg+xml",text:kit.logoSvg}
+        }]},{timeout:30000});
+        notice.textContent=result.isError
+          ?"Download declined or cancelled. You can still save the SVG manually."
+          :"Download request accepted. Check your downloads for "+filename+".";
+      }catch{
+        notice.textContent="The download could not be confirmed. Check your downloads before saving manually.";
+      }
+    }));
+    preview.append(button);
+  }
+  const select=document.createElement("button");
+  select.type="button";
+  select.textContent="Select SVG source";
+  const svgSource=document.createElement("textarea");
+  svgSource.readOnly=true;
+  svgSource.setAttribute("aria-label","Editable SVG source");
+  svgSource.value=kit.logoSvg;
+  svgSource.hidden=true;
+  select.addEventListener("click",()=>{
+    svgSource.hidden=false;
+    svgSource.focus();
+    svgSource.select();
+    notice.textContent="Copy the selected text and save it as "+filename+".";
+  });
+  preview.append(notice,guidance,link,select,svgSource);
+}
+function clearBranding(){
+  const preview=byId("brand-preview");
+  const previous=preview.querySelector("a[download]");
+  if(previous)URL.revokeObjectURL(previous.href);
+  preview.replaceChildren();
+  preview.hidden=true;
+  byId("project-output").textContent="";
+  byId("project-output").hidden=true;
+}
+byId("create-branding").addEventListener("click",()=>action(async()=>{if(!selectedProject)return;const kit=await write("oneclick_create_brand_kit",{project_id:selectedProject.id,palette:byId("palette").value},"id");const preview=byId("brand-preview");clearBranding();const logo=document.createElement("div");logo.textContent=kit.monogram;logo.style.cssText="width:112px;height:112px;border-radius:24px;display:grid;place-items:center;font-size:36px;font-weight:700;color:#fff;margin-top:16px";if(/^#[a-f0-9]{6}$/i.test(kit.palette.primary))logo.style.background=kit.palette.primary;preview.append(logo);const description=document.createElement("p");description.textContent="Colours: "+Object.entries(kit.palette).map(([name,value])=>name+" "+value).join(", ")+". Headings: "+kit.typography.heading+". Body: "+kit.typography.body+".";preview.append(description);
+showSvgExport(preview,kit);preview.hidden=false;byId("project-output").textContent=kit.guidelines+"\n\nEditable SVG source\n"+kit.logoSvg;byId("project-output").hidden=false;status("Editable brand kit saved to this project.");}));

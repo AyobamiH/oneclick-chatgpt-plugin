@@ -62,3 +62,64 @@ test("chat-prepared Full briefs render through actual SDK notifications and Basi
   await until(()=>el("result").textContent==="Anonymous Basic brief");assert.equal(el("save-project").hidden,true);assert.equal(el("reference").value,"");assert.equal(el("services").value,"");assert.equal(calls.length,1);assert.equal(errors.length,0);
  }finally{dom.window.close();}
 });
+
+for(const mode of ["accepted","declined","failed","unsupported"]){
+ test("SVG export via the native host: "+mode,async()=>{
+  const requests=[],revoked=[],svg='<svg xmlns="http://www.w3.org/2000/svg"><text>OD</text></svg>';
+  const data={
+   oneclick_list_projects:{items:[{business_name:"One Click",id:"one"},{business_name:"Second",id:"two"}]},
+   oneclick_get_knowledge_base:{items:[]},
+   oneclick_create_brand_kit:{businessName:"One Click",logoSvg:svg,monogram:"OD",palette:{primary:"#234567"},typography:{heading:"A",body:"B"},guidelines:"Test"}
+  };
+  const dom=new JSDOM(APP_HTML,{url:"https://view.example.invalid/",runScripts:"dangerously",pretendToBeVisual:true,virtualConsole:new VirtualConsole(),beforeParse(w){
+   w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w.ResizeObserver=class{observe(){}disconnect(){}};
+   Object.defineProperty(w,"crypto",{value:webcrypto});
+   w.URL.createObjectURL=()=>"blob:https://view.example.invalid/logo";
+   w.URL.revokeObjectURL=url=>revoked.push(url);
+   w.postMessage=m=>{
+    if(m.id===undefined)return;
+    const response={jsonrpc:"2.0",id:m.id};
+    if(m.method==="ui/initialize"){
+     response.result={protocolVersion:m.params.protocolVersion,hostInfo:{name:"Export fixture",version:"1"},hostCapabilities:{serverTools:{},...(mode==="unsupported"?{}:{downloadFile:{}})},hostContext:{theme:"light",displayMode:"fullscreen"}};
+    }else if(m.method==="tools/call"){
+     response.result={content:[],structuredContent:data[m.params.name]};
+    }else if(m.method==="ui/download-file"){
+     requests.push(m.params.contents);
+     if(mode==="failed")response.error={code:-32601,message:"Unavailable"};
+     else response.result={isError:mode==="declined"};
+    }else return;
+    setTimeout(()=>w.dispatchEvent(new w.MessageEvent("message",{data:response,source:w})),0);
+   };
+  }});
+  try{
+   const doc=dom.window.document,find=s=>doc.querySelector(s);
+   const click=async s=>{await until(()=>find(s)&&!find(s).disabled);find(s).click();};
+   await click("[data-view=projects]");
+   await click("#load-projects");
+   await click("#project-results button");
+   await until(()=>!find("#project-detail").hidden);
+   await click("#create-branding");
+   await until(()=>find("#brand-preview a[download]"));
+   const preview=find("#brand-preview"),link=preview.querySelector("a"),notice=preview.querySelector("[role=status]");
+   const button=Array.from(preview.querySelectorAll("button")).find(b=>b.textContent==="Download editable SVG");
+   assert.equal(link.download,"one-click-logo.svg");
+   if(mode==="unsupported"){
+    assert.equal(button,undefined);
+    link.click();
+    assert.match(find("#status").textContent,/Save link as/);
+    assert.equal(requests.length,0);
+   }else{
+    button.click();button.click();
+    const expected={accepted:/request accepted/,declined:/declined or cancelled/,failed:/could not be confirmed/};
+    await until(()=>expected[mode].test(notice.textContent));
+    assert.deepEqual(JSON.parse(JSON.stringify(requests)),[[{type:"resource",resource:{uri:"file:///one-click-logo.svg",mimeType:"image/svg+xml",text:svg}}]]);
+   }
+   await click("#brand-preview button:last-of-type");
+   assert.equal(preview.querySelector("textarea").value,svg);
+   await click("#project-results .actions:last-child button");
+   assert.deepEqual(revoked,[link.href]);
+   assert.equal(preview.childElementCount,0);
+   assert.equal(find("#project-output").textContent,"");
+  }finally{dom.window.close();}
+ });
+}
