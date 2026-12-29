@@ -21,3 +21,19 @@ test("canonical release candidate uses the owned MCP domain and retains the publ
   assert.equal(cfg.vars.ONECLICK_SITE_URL, urls.siteOrigin);
   assert.equal(cfg.vars.ONECLICK_FULL_MODE_READY, "false");
 });
+
+test("the native deployment template cannot overwrite Basic or expose a public route by default", () => {
+  const live = read("wrangler.jsonc");
+  const native = read("wrangler.production.jsonc");
+  assert.equal(live.name, "oneclick-chatgpt");
+  assert.equal(live.workers_dev, true);
+  assert.ok(!["ONECLICK_NATIVE_ENABLED", "ONECLICK_FULL_MODE_READY"].some(flag => live.vars[flag] === "true"));
+  assert.equal(native.name, "oneclick-chatgpt-native-production");
+  assert.notEqual(native.name, live.name);
+  assert.equal(native.workers_dev, false);
+  assert.equal(native.preview_urls, false);
+  assert.equal(native.route, undefined);
+  assert.deepEqual(native.routes ?? [], []);
+  assert.equal(native.vars.ONECLICK_NATIVE_ENABLED, "false");
+  assert.equal(native.vars.ONECLICK_FULL_MODE_READY, "false");
+});

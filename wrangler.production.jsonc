@@ -1,13 +1,13 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "oneclick-chatgpt",
+  "name": "oneclick-chatgpt-native-production",
   "main": "./src/worker.js",
   "compatibility_date": "2026-10-11",
   "compatibility_flags": [
     "nodejs_compat",
     "global_fetch_strictly_public"
   ],
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "vars": {
     "ONECLICK_SITE_URL": "https://oneclickwebsitedesignfactory.com",
