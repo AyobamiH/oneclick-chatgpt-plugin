@@ -12,7 +12,29 @@ assert.equal(next.extensions["com.openai"].onboardingSkill,"./skills/build-with-
 const urls=JSON.parse(await readFile(new URL("deployment/production-urls.json",root),"utf8"));
 const basicMcp=JSON.parse(await readFile(new URL(".mcp.json",root),"utf8"));
 assert.equal(basicMcp.mcpServers["one-click"].url,urls.legacyMcpUrl);
-assert.deepEqual(JSON.parse(await readFile(new URL(".mcp.json",candidate),"utf8")),{mcpServers:{"one-click":{url:urls.mcpUrl}}});
+const issuer = urls.siteOrigin + "/api/auth";
+assert.equal(urls.authIssuer, issuer);
+const auth = {
+  type: "mixed",
+  authorizationUrl: issuer + "/oauth2/authorize",
+  tokenUrl: issuer + "/oauth2/token",
+  registrationUrl: issuer + "/oauth2/register",
+  client: {mode: "dcr"},
+  resource: urls.mcpUrl,
+  baseScopes: ["oneclick:full"]
+};
+assert.deepEqual(JSON.parse(await readFile(new URL(".mcp.json", candidate),"utf8")), {
+  mcpServers: {"one-click": {url: urls.mcpUrl, extensions: {"com.openai": {auth}}}}
+});
+const {review, publication} = next.extensions["com.openai"];
+assert.equal(review.test_cases.positive.length, 5);
+assert.equal(review.test_cases.negative.length, 3);
+const cases = [...review.test_cases.positive, ...review.test_cases.negative];
+assert.equal(new Set(cases.map(c => c.prompt.trim())).size, cases.length);
+for (const c of cases) {
+  assert.ok(c.description.trim() && c.prompt.trim());
+}
+assert.ok(publication.release_notes.trim());
 assert.deepEqual(await readFile(new URL("assets/logo.png",candidate)),await readFile(new URL("assets/logo.png",root)));
 await access(new URL(next.extensions["com.openai"].onboardingSkill,candidate));
 const skill=await readFile(new URL(next.extensions["com.openai"].onboardingSkill,candidate),"utf8");

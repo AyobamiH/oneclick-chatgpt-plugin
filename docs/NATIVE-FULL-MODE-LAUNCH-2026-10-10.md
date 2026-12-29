@@ -2,7 +2,15 @@
 
 Use only after account migration acceptance, production account/OAuth/payment return checks, final policy routing and publisher approval. The live 1.0.3 package remains unchanged. The complete prospective package is in release-candidate/1.1.0; it is not submitted or published.
 
-## Listing
+## Publisher hold (29 December 2026)
+
+The historical commercial copy below is on hold. Do not submit it or the current trial-to-checkout flow. [Plugin guidelines section 5.1](https://developers.openai.com/plugins/plugin-guidelines) allow connected customers to use existing entitlements and explain unavailable features. They restrict digital sales, upgrade promotions and transactional links. Resolve the activation path and review the manifest, onboarding, workspace, tool responses and links together. Keep the independent website's offer separate.
+
+The manifest contains five positive and three negative scenarios. Validate them in the actual host with a dedicated, verified reviewer login with stable Full Mode access, no interactive MFA prompt and the named sample project with saved knowledge. Do not disable protections on an existing administrator or use a customer account. A disposable expired trial cannot prove the Full Mode cases. Record actual tool calls and outcomes. Keep credentials in the publisher's private login fields.
+
+Supply an accessible demonstration of Basic and the connected flows on the final candidate, confirm policy and support pages, and check release notes and declarations against the actual runtime before submission. Automated schema and tool tests do not establish reviewer acceptance.
+
+## Historical listing draft (held)
 
 Display name: One Click
 Short description: Website briefs and Full Mode
@@ -11,7 +19,7 @@ Prepare website briefs and review the plan in a native One Click workspace. Use 
 
 Try at no cost — 3-day Full Mode trial. No card and no automatic charge. The trial lasts 72 hours and includes 25 support tickets during that period. Afterwards, choose £100 once for lifetime Full Mode with its own 25 support tickets. External website creation/deployment and Agency services are separate.
 
-## Landing and campaign CTA
+## Historical landing and campaign CTA (held)
 
 Try at no cost — 3-day Full Mode trial
 No card required. No automatic charge. Afterwards, choose £100 once for lifetime access.

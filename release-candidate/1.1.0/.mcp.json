@@ -1,7 +1,24 @@
 {
   "mcpServers": {
     "one-click": {
-      "url": "https://mcp.oneclickwebsitedesignfactory.com/mcp"
+      "url": "https://mcp.oneclickwebsitedesignfactory.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "mixed",
+            "authorizationUrl": "https://oneclickwebsitedesignfactory.com/api/auth/oauth2/authorize",
+            "tokenUrl": "https://oneclickwebsitedesignfactory.com/api/auth/oauth2/token",
+            "registrationUrl": "https://oneclickwebsitedesignfactory.com/api/auth/oauth2/register",
+            "client": {
+              "mode": "dcr"
+            },
+            "resource": "https://mcp.oneclickwebsitedesignfactory.com/mcp",
+            "baseScopes": [
+              "oneclick:full"
+            ]
+          }
+        }
+      }
     }
   }
 }

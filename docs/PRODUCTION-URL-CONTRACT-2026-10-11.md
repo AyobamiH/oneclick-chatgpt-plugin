@@ -8,7 +8,16 @@ Production config files are preparation templates, not deployment receipts. Back
 
 Live Cloudflare readback at 09:42 UTC confirmed an active zone and matching public nameservers nick.ns.cloudflare.com / ullis.ns.cloudflare.com. The current apex remains a proxied CNAME to websitedesignfactory.lovable.app. IONOS mail records are retained. New canonical MCP binding points to the existing Basic runtime; it does not enable Full Mode.
 
-The candidate's .mcp.json now declares the canonical MCP URL. The published Basic 1.0.3 declaration retains its approved workers.dev endpoint for compatibility. OpenAI's current update flow requires support to change an existing plugin's MCP URL; a ZIP upload does not complete that migration. See https://developers.openai.com/plugins/deploy/submission. Do not remove the old endpoint until OpenAI-assisted migration and install/scan acceptance succeed.
+## Publisher update procedure (29 December 2026)
+
+The 1.1.0 candidate retains the server key `one-click`. It declares mixed access, dynamic registration, the production resource audience and the `oneclick:full` scope for account authorisation. The published 1.0.3 manifest and anonymous workers.dev connection remain unchanged. The owned hostname currently also serves Basic. Isolate its candidate runtime from the published Worker before exposing additional tools. Live tools can become available automatically after a scan.
+
+1. Run `npm run check`. Inspect the production issuer, registration, consent and token endpoints against the deployed account service. Confirm an unauthenticated Basic draft and the complete signed account connection, including revocation and reconnection. Never substitute a review issuer or database.
+2. Resolve the commerce and reviewer gates in the [launch document](NATIVE-FULL-MODE-LAUNCH-2026-10-10.md). After acceptance, generate the upload from the tested commit with `git archive --format=zip --output=../one-click-1.1.0.zip HEAD:release-candidate/1.1.0`. Check both dotfiles, the logo and onboarding skill at their declared paths. Keep credentials out of this archive.
+3. In the existing publisher entry choose Upload new version. Compare the entire uploaded connection under MCP, then choose Stage Update. Verify the domain if requested, connect the dedicated reviewer account under Staged and inspect scan findings. Preserve the current endpoint throughout. Discard a faulty staged update.
+4. Keep publication separate. Check anonymous Basic, Full Mode and reconnection on the accepted version before considering retirement of any endpoint.
+
+See [OpenAI's staged MCP procedure](https://developers.openai.com/plugins/deploy/submission) and [OAuth configuration](https://developers.openai.com/plugins/build/plugins).
 
 Release still depends on the source MFA administrator recovery, OneClick-owned Google OAuth roundtrip, actual inbox/payment-return acceptance, frozen migration reconciliation, final live payment permissions, production-domain rollback, remaining actual native UI acceptance, and publisher approval. No template or unit test waives these gates.
 

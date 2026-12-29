@@ -80,3 +80,22 @@ test("registered project save forwards reviewed preset and reference and rejects
   const bad=requestFor({...project,preset:"unrecognised"});await createNativeHandler(bad,env,{waitUntil(){}}).fetch(bad);assert.equal(calls.length,1);
  }finally{globalThis.fetch=original;}
 });
+
+test("publisher cases name real model-visible tools and preserve anonymous Basic access",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const manifest=JSON.parse(readFileSync(new URL("../release-candidate/1.1.0/.codex-plugin/plugin.json",import.meta.url)));
+ const {positive}=manifest.extensions["com.openai"].review.test_cases;
+ const list=await call("tools/list",{},{ONECLICK_FULL_MODE_READY:"true",ONECLICK_BACKEND_URL:"https://oneclickwebsitedesignfactory.com"});
+ const tools=list.body.result.tools;
+ for(const scenario of positive){
+  assert.ok(scenario.expected_behavior.trim());
+  for(const name of scenario.tools_triggered.split(", ")){
+   const tool=tools.find(t=>t.name===name);
+   assert.ok(tool?._meta?.ui?.visibility.includes("model"),name);
+   // Basic retains its published annotation for the minimal analytics event.
+   assert.equal(tool.annotations.readOnlyHint,name!=="oneclick_prepare_basic_draft",name);
+   if(name==="oneclick_prepare_basic_draft")assert.equal(tool._meta.securitySchemes,undefined);
+   else assert.deepEqual(tool._meta.securitySchemes,[{type:"oauth2",scopes:["oneclick:full"]}]);
+  }
+ }
+});

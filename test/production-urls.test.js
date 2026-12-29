@@ -6,7 +6,16 @@ test("canonical release candidate uses the owned MCP domain and retains the publ
   const urls = read("deployment/production-urls.json");
   const old = read(".mcp.json"), candidate = read("release-candidate/1.1.0/.mcp.json");
   assert.equal(old.mcpServers["one-click"].url, urls.legacyMcpUrl);
-  assert.deepEqual(candidate, { mcpServers: { "one-click": { url: urls.mcpUrl } } });
+  const server = candidate.mcpServers["one-click"];
+  assert.equal(server.url, "https://mcp.oneclickwebsitedesignfactory.com/mcp");
+  const auth = server.extensions["com.openai"].auth;
+  assert.equal(auth.type, "mixed");
+  assert.equal(auth.resource, server.url);
+  assert.deepEqual(auth.baseScopes, ["oneclick:full"]);
+  assert.equal(auth.client.mode, "dcr");
+  for (const [key, end] of [["authorizationUrl","authorize"],["tokenUrl","token"],["registrationUrl","register"]]) {
+    assert.equal(auth[key], "https://oneclickwebsitedesignfactory.com/api/auth/oauth2/" + end);
+  }
   const cfg = read("wrangler.production.jsonc");
   assert.equal(cfg.vars.ONECLICK_BACKEND_URL, urls.siteOrigin);
   assert.equal(cfg.vars.ONECLICK_SITE_URL, urls.siteOrigin);
