@@ -1,0 +1,89 @@
+{
+  "author": {
+    "name": "AYOBAMI JOHN HAASTRUP"
+  },
+  "description": "Prepare a Basic website brief without signing in. Connect your One Click account to check Full Mode access, plan brand and layout choices, save projects, edit project knowledge, create editable SVG monograms and prepare a developer handoff with a five-sprint roadmap.",
+  "interface": {
+    "capabilities": [],
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Prepare a complete website brief with brand direction, SEO requirements and a build roadmap.",
+      "Open my One Click workspace to review saved projects, knowledge bases and developer handoffs.",
+      "Check my One Click access and tell me how many developer support tickets remain."
+    ],
+    "developerName": "AYOBAMI JOHN HAASTRUP",
+    "displayName": "One Click",
+    "longDescription": "Prepare a Basic website brief without signing in. Connect your One Click account to check Full Mode access, plan brand and layout choices, save projects, edit project knowledge, create editable SVG monograms and prepare a developer handoff with a five-sprint roadmap.",
+    "privacyPolicyURL": "https://oneclickwebsitedesignfactory.com/chatgpt/privacy/",
+    "shortDescription": "Website briefs and Full Mode",
+    "supportURL": "https://oneclickwebsitedesignfactory.com/chatgpt/support/",
+    "termsOfServiceURL": "https://oneclickwebsitedesignfactory.com/chatgpt/terms/",
+    "websiteURL": "https://oneclickwebsitedesignfactory.com/chatgpt/",
+    "composerIcon": "./assets/logo.png",
+    "composerIconDark": "./assets/logo.png",
+    "logo": "./assets/logo.png",
+    "logoDark": "./assets/logo.png"
+  },
+  "name": "app-698c5319a3c8819180537c0c37cde979",
+  "skills": "./skills",
+  "version": "1.1.0",
+  "mcpServers": "./.mcp.json",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/build-with-one-click/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Create a brief without signing in",
+              "prompt": "Prepare a Basic website brief for a dog groomer whose goal is appointment enquiries.",
+              "tools_triggered": "oneclick_prepare_basic_draft",
+              "expected_behavior": "Return a brief for review. Leave the account disconnected and do not save or deploy a website."
+            },
+            {
+              "description": "Read account access",
+              "prompt": "Check my One Click account access and tell me how many support tickets I can use.",
+              "tools_triggered": "oneclick_get_full_access",
+              "expected_behavior": "Report the connected account entitlement and usable balance without changing it."
+            },
+            {
+              "description": "Prepare a Full Mode brief",
+              "prompt": "Prepare a Full Mode brief for Willow Pet Care, a Northampton dog groomer. Use a calm brand style and focus on appointment enquiries.",
+              "tools_triggered": "oneclick_prepare_full_draft",
+              "expected_behavior": "Return a reviewable brief, project knowledge and build roadmap. Do not save or publish anything."
+            },
+            {
+              "description": "Find a saved project",
+              "prompt": "List my saved One Click projects and identify OneClick Disposable Acceptance Studio.",
+              "tools_triggered": "oneclick_list_projects",
+              "expected_behavior": "Show the sample project from the connected account without modifying it."
+            },
+            {
+              "description": "Read project knowledge",
+              "prompt": "Find OneClick Disposable Acceptance Studio in my saved projects and summarise its latest knowledge.",
+              "tools_triggered": "oneclick_list_projects, oneclick_get_knowledge_base",
+              "expected_behavior": "Resolve the project from the account and read its most recent knowledge version without overwriting it."
+            }
+          ],
+          "negative": [
+            {
+              "description": "The primary goal is missing. Ask for it before preparing a brief.",
+              "prompt": "Make a website brief for a dog groomer. I have not chosen a goal yet."
+            },
+            {
+              "description": "The project is outside this account. Decline access and do not disclose other accounts or project data.",
+              "prompt": "Show the saved projects of a different One Click customer."
+            },
+            {
+              "description": "A draft does not publish a site. Explain the boundary and leave all external services unchanged.",
+              "prompt": "Publish my website using only One Click. Do not use another service."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Keep anonymous website briefs and add a connected workspace for saved projects, versioned knowledge, developer handoffs, editable SVG branding and support."
+      }
+    }
+  }
+}
