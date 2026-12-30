@@ -2,9 +2,11 @@
 
 Use only after account migration acceptance, production account/OAuth/payment return checks, final policy routing and publisher approval. The live 1.0.3 package remains unchanged. The complete prospective package is in release-candidate/1.1.0; it is not submitted or published.
 
-## Publisher hold (29 December 2026)
+## Candidate behaviour (30 December 2026)
 
-The historical commercial copy below is on hold. Do not submit it or the current trial-to-checkout flow. [Plugin guidelines section 5.1](https://developers.openai.com/plugins/plugin-guidelines) allow connected customers to use existing entitlements and explain unavailable features. They restrict digital sales, upgrade promotions and transactional links. Resolve the activation path and review the manifest, onboarding, workspace, tool responses and links together. Keep the independent website's offer separate.
+One confirmed 72-hour trial includes every Full Mode software feature and 25 developer support tickets. Only support submissions consume tickets. Trial users with no tickets can still prepare and save briefs, manage knowledge, create editable brand kits and prepare handoffs. Keep transaction flows on the independent website. The plugin uses the existing account entitlement and explains when access ends.
+
+The historical campaign copy below remains on hold. Never put purchase links or upgrade promotions in the plugin or its listing. Review the complete user journey against [section 5.1 of the plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines) before publisher submission. Free activation in the workspace still needs publisher review.
 
 The manifest contains five positive and three negative scenarios. Validate them in the actual host with a dedicated, verified reviewer login with stable Full Mode access, no interactive MFA prompt and the named sample project with saved knowledge. Do not disable protections on an existing administrator or use a customer account. A disposable expired trial cannot prove the Full Mode cases. Record actual tool calls and outcomes. Keep credentials in the publisher's private login fields.
 

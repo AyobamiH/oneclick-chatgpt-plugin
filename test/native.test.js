@@ -19,7 +19,11 @@ test("native global/thread entrypoints open with empty inputs and distinct title
 test("native app resource is isolated and includes exact trial disclosure",async()=>{
  const r=await call("resources/read",{uri:"ui://oneclick/workspace-v1"});assert.equal(r.response.status,200);
  const content=r.body.result.contents[0];assert.equal(content.mimeType,"text/html;profile=mcp-app");
- assert.match(content.text,/3-day Full Mode trial at no cost/);assert.match(content.text,/No automatic charge/);assert.match(content.text,/£100 once/);assert.match(content.text,/Try at no cost/);
+ assert.match(content.text,/3-day Full Mode trial/);
+ assert.match(content.text,/every Full Mode software feature for 72 hours/);
+ assert.match(content.text,/25 developer support tickets/);
+ assert.match(content.text,/No automatic charge/);
+ assert.doesNotMatch(content.text,/checkout\.stripe|oneclick_create_checkout|\u00a3100|choose paid access/i);
  assert.deepEqual(content._meta.ui.csp.connectDomains,[]);assert.deepEqual(content._meta.ui.csp.resourceDomains,[]);
  assert.doesNotMatch(APP_HTML,/localStorage\.setItem|sessionStorage\.setItem|fetch\(/);
 });
@@ -54,7 +58,8 @@ test("Full handoff carries paid styling and reference inputs without fetching re
 test("private write helpers update the existing workspace without advertising widgets",async()=>{
  const list=await call("tools/list",{},{ONECLICK_FULL_MODE_READY:"true",ONECLICK_BACKEND_URL:"https://oneclick-trial-review.woeinvests.workers.dev"});
  const helpers=list.body.result.tools.filter(t=>t.annotations?.readOnlyHint===false&&t._meta?.ui?.visibility?.length===1&&t._meta.ui.visibility[0]==="app");
- assert.equal(helpers.length,6);
+ assert.equal(helpers.length,5);
+ assert.ok(!list.body.result.tools.some(t=>t.name==="oneclick_create_checkout"));
  for(const tool of helpers){
   assert.deepEqual(tool._meta.ui.visibility,["app"]);
   assert.equal(tool._meta.ui.resourceUri,undefined);
@@ -98,4 +103,63 @@ test("publisher cases name real model-visible tools and preserve anonymous Basic
    else assert.deepEqual(tool._meta.securitySchemes,[{type:"oauth2",scopes:["oneclick:full"]}]);
   }
  }
+});
+
+test("access and activation expose entitlements only, even with website payments enabled",async t=>{
+ const paths=[];
+ const trial={state:"trial_active",fullMode:true,trialAvailable:false,ticketsRemaining:0,
+  trial:{startedAt:"2026-12-30T00:00:00Z",expiresAt:"2027-01-02T00:00:00Z",policyVersion:"oneclick.full-trial.v1"}};
+ const extra={offer:{continuation:{available:true,amount:10000}},purchaseUrl:"https://example.invalid/upgrade"};
+ t.mock.method(globalThis,"fetch",async(url,options)=>{
+  paths.push([new URL(url).pathname,options.method]);
+  if(options.method==="POST")assert.deepEqual(JSON.parse(options.body),{acceptTrialTerms:true,policyVersion:"oneclick.full-trial.v1"});
+  return Response.json({...trial,...extra});
+ });
+ const env={ONECLICK_FULL_MODE_READY:"true",ONECLICK_BACKEND_URL:"https://oneclick-trial-review.woeinvests.workers.dev"};
+ for(const [name,args] of [["oneclick_get_full_access",{}],["oneclick_start_full_trial",{accept_trial_terms:true,policy_version:"oneclick.full-trial.v1"}]]){
+  const req=new Request("https://native.example.invalid/mcp",{method:"POST",headers:{"content-type":"application/json",accept:"application/json, text/event-stream",authorization:"Bearer fixture-token"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name,arguments:args}})});
+  const response=await createNativeHandler(req,env,{waitUntil(){}}).fetch(req);
+  const raw=await response.text();
+  const value=JSON.parse(raw.startsWith("{")?raw:raw.split("\n").find(l=>l.startsWith("data: ")).slice(6));
+  assert.deepEqual(value.result.structuredContent,trial);
+  assert.doesNotMatch(raw,/purchaseUrl|continuation|upgrade/);
+ }
+ assert.deepEqual(paths,[["/api/plugin/full-access","GET"],["/api/plugin/full-access/trial","POST"]]);
+});
+
+test("trial and paid users can repeatedly prepare identical Full work without support tickets",async t=>{
+ let state="paid";
+ const calls=t.mock.method(globalThis,"fetch",async()=>Response.json({state,fullMode:state!=="trial_expired",ticketsRemaining:0}));
+ const request=new Request("https://native.example.invalid/mcp",{headers:{authorization:"Bearer fixture-token"}});
+ const env={ONECLICK_BACKEND_URL:"https://oneclick-trial-review.woeinvests.workers.dev"};
+ const args={business_name:"Willow",industry:"Grooming",location:"Northampton",primary_goal:"Bookings",brand_vibe:"Calm",preset:"minimalist",layout:"bento-grid"};
+ const paid=await prepareFull(request,env,args);
+ state="trial_active";
+ for(let i=0;i<26;i++){
+  const trial=await prepareFull(request,env,args);
+  assert.deepEqual(trial.projectInput,paid.projectInput);
+  assert.deepEqual(trial.lovable,paid.lovable);
+ }
+ state="trial_expired";
+ await assert.rejects(()=>prepareFull(request,env,args),/full_access_required/);
+ assert.equal(calls.mock.callCount(),28);
+});
+
+test("Full Mode pages and tool discovery have no sales flow",async()=>{
+ const env={ONECLICK_NATIVE_ENABLED:"true",ONECLICK_FULL_MODE_READY:"true",ONECLICK_BACKEND_URL:"https://oneclick-trial-review.woeinvests.workers.dev"};
+ const noCommerce=/\u00a3|checkout|stripe\.com|\/upgrade\b|choose paid access|optional continuation/i;
+ for(const path of ["/","/privacy","/terms"]){
+  const response=await fetchHandler(new Request("https://native.example.invalid"+path),env,{waitUntil(){}});
+  assert.equal(response.status,200);
+  assert.doesNotMatch(await response.text(),noCommerce);
+ }
+ assert.doesNotMatch(JSON.stringify((await call("tools/list",{},env)).body.result),noCommerce);
+});
+
+test("a depleted support balance in another workspace is distinct from a project conflict",async t=>{
+ const request=new Request("https://native.example.invalid/mcp",{headers:{authorization:"Bearer fixture-token"}});
+ const env={ONECLICK_BACKEND_URL:"https://oneclick-trial-review.woeinvests.workers.dev"};
+ t.mock.method(globalThis,"fetch",async()=>Response.json({error:"ticket_balance_required"},{status:409}));
+ await assert.rejects(()=>backendRequest(request,env,"/tickets",{method:"POST"}),/ticket_balance_required/);
+ await assert.rejects(()=>backendRequest(request,env,"/projects",{method:"POST"}),/request_conflict/);
 });

@@ -4,6 +4,10 @@ export function backendBase(env){const u=new URL(env.ONECLICK_BACKEND_URL);if(u.
 export async function backendRequest(request,env,path,{method="GET",body,key}={}){
  const token=request.headers.get("authorization");if(!/^Bearer [^\s]+$/.test(token??""))throw Error("authentication_required");
  const response=await fetch(backendBase(env)+"/api/plugin"+path,{method,redirect:"manual",signal:AbortSignal.timeout(12000),headers:{authorization:token,accept:"application/json",...(body?{"content-type":"application/json"}:{}),...(key?{"idempotency-key":key}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ if(response.status===409 && method==="POST" && path==="/tickets"){
+  const problem=await response.json().catch(()=>null);
+  if(problem?.error==="ticket_balance_required")throw Object.assign(Error("ticket_balance_required"),{backendStatus:409});
+ }
  if(!response.ok)throw Object.assign(Error(response.status===401?"authentication_required":response.status===403?"full_access_required":response.status===409?"request_conflict":response.status===429?"too_many_requests":"service_unavailable"),{backendStatus:response.status});
  return response.json();
 }

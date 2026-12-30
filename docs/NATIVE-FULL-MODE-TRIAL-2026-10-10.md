@@ -1,5 +1,7 @@
 # Native Full Mode trial candidate
 
+**Historical record.** The [30 December 2026 launch notes](NATIVE-FULL-MODE-LAUNCH-2026-10-10.md) supersede the original checkout and trial copy below. The current candidate separates website purchases from workspace access.
+
 This branch adds a gated MCP Extensions workspace while preserving the published Basic endpoint and immutable publisher identity. Native entrypoints use empty inputs, distinct global/thread titles, a bundled HTML resource and the released @openai/mcp-extensions 0.1.0 API. Package/manifest 1.0.3 remains the current submission; this code is a 1.1.0 candidate and must not be represented as already published.
 
 Full Mode includes the owned website prompt engine, nine style presets, eleven layouts, preferred headlines/CTAs and public HTTPS image/reference links, a separate knowledge draft, structured developer insights, SEO/accessibility/security implementation requirements, a five-sprint roadmap, saved projects, versioned knowledge editing, escaped handoff packs, editable SVG monogram/palette/typography kits and developer support tickets. It never creates or deploys an external website.

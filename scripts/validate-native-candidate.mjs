@@ -40,5 +40,7 @@ await access(new URL(next.extensions["com.openai"].onboardingSkill,candidate));
 const skill=await readFile(new URL(next.extensions["com.openai"].onboardingSkill,candidate),"utf8");
 assert.match(skill,/^---\nname: build-with-one-click\ndescription: [^\n]+\n---/);
 assert.match(skill,/72 hours/);assert.match(skill,/no automatic charge/);assert.match(skill,/app-only/);
+assert.match(skill,/25 developer support tickets/);
+assert.doesNotMatch(JSON.stringify(next)+"\n"+skill,/\u00a3|checkout|stripe\.com|\/upgrade\b|100 once|continuation price/i);
 assert.ok(!next.apps);
 console.log("Native release candidate passed; live 1.0.3 package retained.");
